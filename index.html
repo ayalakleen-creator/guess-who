@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>נחש מי - מספרים</title>
+  <!-- טעינת ספריות חיצוניות -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 8px; }
+  </style>
+</head>
+<body class="bg-indigo-900 min-h-screen">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+    const MAX_NUMBER = 30;
+
+    const QUESTIONS_DB = {
+      "זוגיות": ["זוגי", "אי-זוגי"],
+      "גודל": ["גדול מ-10", "קטן מ-10", "קטן מ-5", "גדול מ-20", "קטן מ-20"],
+      "כפולות": ["מתחלק ב-2", "מתחלק ב-3", "מתחלק ב-5", "מתחלק ב-10"]
+    };
+
+    const checkAnswer = (secret, category, value) => {
+      if (category === "זוגיות") return value === "זוגי" ? secret % 2 === 0 : secret % 2 !== 0;
+      if (category === "גודל") {
+        if (value === "גדול מ-10") return secret > 10;
+        if (value === "קטן מ-10") return secret < 10;
+        if (value === "קטן מ-5") return secret < 5;
+        if (value === "גדול מ-20") return secret > 20;
+        if (value === "קטן מ-20") return secret < 20;
+      }
+      if (category === "כפולות") return secret % parseInt(value.split("-")[1]) === 0;
+      return false;
+    };
+
+    function App() {
+      const [board, setBoard] = useState(Array.from({length: MAX_NUMBER}, (_, i) => ({ number: i + 1, disabled: false })));
+      const [secret] = useState(Math.floor(Math.random() * MAX_NUMBER) + 1);
+      const [history, setHistory] = useState([]);
+      const [selectedCat, setSelectedCat] = useState('');
+      const [selectedVal, setSelectedVal] = useState('');
+      const [message, setMessage] = useState('');
+
+      const toggleCard = (num) => {
+        setBoard(prev => prev.map(c => c.number === num ? {...c, disabled: !c.disabled} : c));
+      };
+
+      const handleAsk = () => {
+        const answer = checkAnswer(secret, selectedCat, selectedVal);
+        setHistory([{q: `${selectedCat}: ${selectedVal}`, a: answer ? 'כן' : 'לא'}, ...history]);
+        setMessage(answer ? "התשובה היא כן!" : "התשובה היא לא!");
+      };
+
+      const handleGuess = (num) => {
+        if (num === secret) alert("ניצחת! מצאת את המספר!");
+        else alert("טעות! המספר היה " + secret);
+        window.location.reload();
+      };
+
+      return (
+        <div className="p-4 text-white">
+          <h1 className="text-2xl font-bold mb-4 text-center">נחש מי - מספרים</h1>
+          
+          <div className="flex flex-col md:flex-row gap-4">
+            <div className="flex-1 bg-white p-4 rounded-xl text-indigo-900">
+              <h2 className="font-bold mb-2">הלוח שלך</h2>
+              <div className="card-grid">
+                {board.map(c => (
+                  <button 
+                    key={c.number} 
+                    onClick={() => toggleCard(c.number)}
+                    className={`p-2 rounded ${c.disabled ? 'bg-gray-400' : 'bg-indigo-500 text-white'}`}
+                  >{c.number}</button>
+                ))}
+              </div>
+            </div>
+
+            <div className="w-full md:w-80 bg-indigo-800 p-4 rounded-xl">
+              <div className="mb-4">
+                <select onChange={(e) => setSelectedCat(e.target.value)} className="w-full p-2 text-black mb-2">
+                  <option value="">בחר קטגוריה</option>
+                  {Object.keys(QUESTIONS_DB).map(k => <option key={k} value={k}>{k}</option>)}
+                </select>
+                <select onChange={(e) => setSelectedVal(e.target.value)} className="w-full p-2 text-black mb-2">
+                  <option value="">בחר ערך</option>
+                  {selectedCat && QUESTIONS_DB[selectedCat].map(v => <option key={v} value={v}>{v}</option>)}
+                </select>
+                <button onClick={handleAsk} className="w-full bg-green-500 p-2 font-bold">שאל שאלה</button>
+              </div>
+
+              <div className="mt-4 border-t pt-2">
+                <h3 className="font-bold">היסטוריה</h3>
+                {history.map((h, i) => <div key={i} className="text-sm">{h.q} -> <b>{h.a}</b></div>)}
+              </div>
+
+              <div className="mt-6">
+                <h3 className="font-bold mb-2">ניחוש סופי</h3>
+                <input type="number" placeholder="הכנס מספר" className="w-full p-2 text-black mb-2" onBlur={(e) => handleGuess(parseInt(e.target.value))} />
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
